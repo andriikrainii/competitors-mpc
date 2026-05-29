@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MPC Competitive Intelligence Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#1B2A4A; --navy2:#22335A; --panel:#1f3055; --panel2:#26396b;
+    --orange:#FF7A1A; --orange2:#ff9a4d; --ink:#0f1830;
+    --green:#34c77b; --amber:#f5b945; --red:#ef5b6b; --muted:#9fb0d0;
+    --line:rgba(255,255,255,.08); --txt:#e9eefb;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',sans-serif;background:linear-gradient(160deg,#101a33,#1B2A4A 60%,#16223f);color:var(--txt);padding:0 0 60px}
+  .wrap{max-width:1320px;margin:0 auto;padding:0 22px}
+  header.top{padding:30px 0 18px;border-bottom:1px solid var(--line);margin-bottom:26px}
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,var(--orange),var(--orange2));display:flex;align-items:center;justify-content:center;font-family:'Chakra Petch';font-weight:700;font-size:22px;color:#1b2a4a;box-shadow:0 6px 18px rgba(255,122,26,.35)}
+  h1{font-family:'Chakra Petch';font-size:26px;font-weight:700;letter-spacing:.5px}
+  .sub{color:var(--muted);font-size:13px;margin-top:2px}
+  .tag{display:inline-block;margin-top:8px;font-size:11px;color:var(--orange2);border:1px solid rgba(255,122,26,.35);padding:3px 10px;border-radius:20px;font-weight:600;letter-spacing:.5px;text-transform:uppercase}
+
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:30px}
+  .kpi{background:linear-gradient(165deg,var(--panel),var(--ink));border:1px solid var(--line);border-radius:14px;padding:16px 16px 14px;position:relative;overflow:hidden}
+  .kpi:before{content:"";position:absolute;top:0;left:0;width:100%;height:3px;background:linear-gradient(90deg,var(--orange),var(--orange2))}
+  .kpi .v{font-family:'Chakra Petch';font-size:28px;font-weight:700;color:#fff;line-height:1}
+  .kpi .l{font-size:11px;color:var(--muted);margin-top:7px;text-transform:uppercase;letter-spacing:.4px}
+  .kpi .d{font-size:11px;margin-top:4px;color:var(--orange2)}
+
+  .section-title{font-family:'Chakra Petch';font-size:15px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--orange2);margin:34px 0 16px;display:flex;align-items:center;gap:10px}
+  .section-title:before{content:"";width:24px;height:2px;background:var(--orange)}
+
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:1.4fr 1fr}
+  .card{background:linear-gradient(165deg,var(--panel),var(--ink));border:1px solid var(--line);border-radius:14px;padding:18px}
+  .card h3{font-size:14px;font-weight:600;margin-bottom:4px;color:#fff}
+  .card .cap{font-size:11.5px;color:var(--muted);margin-bottom:14px}
+  .chartbox{position:relative;height:300px}
+  .chartbox.tall{height:380px}
+
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{text-align:left;padding:9px 10px;background:rgba(255,255,255,.04);color:var(--orange2);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.4px;position:sticky;top:0;cursor:pointer;user-select:none}
+  th:hover{color:#fff}
+  td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:hover td{background:rgba(255,255,255,.03)}
+  .pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:10.5px;font-weight:600}
+  .p-high{background:rgba(239,91,107,.18);color:#ff8a98}
+  .p-med{background:rgba(245,185,69,.18);color:#ffd27a}
+  .p-low{background:rgba(52,199,123,.16);color:#7fe3ad}
+  .p-pos{background:rgba(52,199,123,.16);color:#7fe3ad}
+  .p-neg{background:rgba(239,91,107,.18);color:#ff8a98}
+  .p-mix{background:rgba(245,185,69,.18);color:#ffd27a}
+  .p-na{background:rgba(159,176,208,.14);color:#b9c6e0}
+
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .filters button{background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--muted);padding:6px 13px;border-radius:20px;font-size:12px;cursor:pointer;font-family:'Inter';transition:.15s}
+  .filters button:hover{color:#fff;border-color:var(--orange)}
+  .filters button.active{background:var(--orange);color:#1b2a4a;border-color:var(--orange);font-weight:600}
+  .tablewrap{max-height:520px;overflow:auto;border-radius:10px;border:1px solid var(--line)}
+  .srch{background:rgba(255,255,255,.05);border:1px solid var(--line);color:#fff;padding:7px 12px;border-radius:8px;font-size:12.5px;width:230px;font-family:'Inter';margin-left:auto}
+  .srch::placeholder{color:var(--muted)}
+
+  .insights{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .ins{background:linear-gradient(165deg,var(--panel),var(--ink));border:1px solid var(--line);border-left:3px solid var(--orange);border-radius:12px;padding:15px 16px}
+  .ins .pr{font-size:10px;font-weight:700;letter-spacing:.5px;padding:2px 8px;border-radius:5px;float:right}
+  .pr.P0{background:rgba(239,91,107,.2);color:#ff8a98}
+  .pr.P1{background:rgba(245,185,69,.2);color:#ffd27a}
+  .pr.P2{background:rgba(52,199,123,.18);color:#7fe3ad}
+  .ins h4{font-size:13.5px;margin-bottom:7px;color:#fff;padding-right:36px}
+  .ins p{font-size:12px;color:var(--muted);line-height:1.55}
+  .ins p b{color:var(--orange2);font-weight:600}
+
+  .legend-note{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5}
+  footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted);text-align:center}
+
+  .tabs{display:flex;gap:4px;margin-bottom:28px}
+  .tab-btn{font-family:'Chakra Petch';font-size:15px;font-weight:600;letter-spacing:.5px;padding:11px 28px;border:1px solid var(--line);border-radius:10px 10px 0 0;background:transparent;color:var(--muted);cursor:pointer;transition:.15s;border-bottom:2px solid transparent;position:relative}
+  .tab-btn:hover{color:#fff;background:rgba(255,255,255,.03)}
+  .tab-btn.active{color:#fff;background:linear-gradient(165deg,var(--panel),var(--ink));border-color:var(--line);border-bottom:2px solid var(--orange)}
+  .tab-content{display:none}
+  .tab-content.active{display:block}
+
+  .playbook{background:linear-gradient(165deg,var(--panel),var(--ink));border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+  .playbook .comp-header{display:flex;align-items:center;gap:12px;margin-bottom:14px;cursor:pointer;user-select:none}
+  .playbook .comp-header h3{font-size:15px;color:#fff;margin:0}
+  .playbook .comp-header .arr{color:var(--orange);font-size:18px;transition:.2s;font-weight:700}
+  .playbook .comp-header .arr.open{transform:rotate(90deg)}
+  .playbook .threat-badge{font-size:10px;font-weight:700;padding:3px 10px;border-radius:20px;letter-spacing:.3px}
+  .playbook .pb-body{display:none;padding-top:8px}
+  .playbook .pb-body.open{display:block}
+  .pb-row{display:grid;grid-template-columns:140px 1fr;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+  .pb-row:last-child{border-bottom:none}
+  .pb-label{color:var(--orange2);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.3px;padding-top:2px}
+  .pb-val{color:var(--muted);line-height:1.55}
+  .pb-val b{color:#fff;font-weight:600}
+  .pb-val .msg{background:rgba(255,122,26,.08);border:1px solid rgba(255,122,26,.2);border-radius:8px;padding:10px 12px;margin-top:6px;font-size:12px;line-height:1.6;color:var(--txt);font-style:italic}
+
+  .ch-card{background:linear-gradient(165deg,var(--panel),var(--ink));border:1px solid var(--line);border-left:3px solid var(--orange);border-radius:12px;padding:18px;margin-bottom:14px}
+  .ch-card h4{font-size:14px;color:#fff;margin-bottom:6px}
+  .ch-card .ch-pri{float:right;font-size:10px;font-weight:700;padding:3px 10px;border-radius:5px}
+  .ch-card p{font-size:12.5px;color:var(--muted);line-height:1.6;margin-bottom:8px}
+  .ch-card p b{color:var(--orange2);font-weight:600}
+  .ch-card ul{list-style:none;padding:0}
+  .ch-card ul li{font-size:12px;color:var(--muted);padding:4px 0;border-bottom:1px solid var(--line);line-height:1.5}
+  .ch-card ul li:last-child{border-bottom:none}
+  .ch-card ul li b{color:#fff}
+
+  @media(max-width:1000px){.kpis{grid-template-columns:repeat(3,1fr)}.g2,.g3,.insights{grid-template-columns:1fr}.pb-row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">MPC</div>
+      <div>
+        <h1>Competitive Intelligence Dashboard</h1>
+        <div class="sub">17 competitors · 48 named clients · client traction + strategic positioning</div>
+      </div>
+    </div>
+    <span class="tag">MyPixelCrew · Market Analysis · May 2026</span>
+  </header>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="research">Research</button>
+    <button class="tab-btn" data-tab="action">Action Plan</button>
+  </div>
+
+  <!-- ==================== TAB 1: RESEARCH ==================== -->
+  <div class="tab-content active" id="tab-research">
+
+  <!-- KPI ROW -->
+  <div class="kpis" id="kpis"></div>
+
+  <!-- CLIENT-STARTUP MAPPING -->
+  <div class="section-title">Client ↔ Startup Mapping</div>
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <h3 style="margin:0">Every documented client across all competitors</h3>
+      <input class="srch" id="search" placeholder="Search client, company, competitor…">
+    </div>
+    <div class="cap" style="margin-top:6px">Filter by competitor, then click column headers to sort. 48 entries total.</div>
+    <div class="filters" id="filters"></div>
+    <div class="tablewrap">
+      <table id="mapTable">
+        <thead><tr>
+          <th data-k="competitor">Competitor</th>
+          <th data-k="name">Client / User</th>
+          <th data-k="role">Role / Company</th>
+          <th data-k="type">Type</th>
+          <th data-k="use">How They Use It</th>
+          <th data-k="sentiment">Sentiment</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ACQUISITION CHANNELS -->
+  <div class="section-title">Acquisition Channels &amp; Client Types</div>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Which Channels the Market Relies On</h3>
+      <div class="cap">Count of competitors using each channel as a PRIMARY acquisition source (a competitor can have more than one)</div>
+      <div class="chartbox tall"><canvas id="channelChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Who Their Clients Actually Are</h3>
+      <div class="cap">Frequency of client/segment types named across all 17 competitors</div>
+      <div class="chartbox tall"><canvas id="segChart"></canvas></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <h3 style="margin:0">Per-Competitor: Where Clients Come From &amp; Who They Are</h3>
+      <input class="srch" id="chSearch" placeholder="Search competitor, channel, segment…">
+    </div>
+    <div class="cap" style="margin-top:6px">Primary channel = the dominant engine. Click headers to sort.</div>
+    <div class="filters" id="chFilters">
+      <button class="active" data-f="all">All channels</button>
+      <button data-f="Founder Audience">Founder Audience</button>
+      <button data-f="Product Hunt">Product Hunt</button>
+      <button data-f="Viral / PR">Viral / PR</button>
+      <button data-f="SEO / Content">SEO / Content</button>
+      <button data-f="Open Source">Open Source</button>
+      <button data-f="Community">Community</button>
+    </div>
+    <div class="tablewrap">
+      <table id="chTable">
+        <thead><tr>
+          <th data-k="name">Competitor</th>
+          <th data-k="primary">Primary Channel</th>
+          <th data-k="secondary">Secondary Channels</th>
+          <th data-k="clients">Client / Segment Types</th>
+          <th data-k="evidence">Evidence / Signal</th>
+        </tr></thead>
+        <tbody id="chBody"></tbody>
+      </table>
+    </div>
+    <div class="legend-note"><b style="color:var(--orange2)">MPC read:</b> the category is overwhelmingly powered by <b>founder audiences</b> (newsletters, podcasts, personal brands) and <b>Product Hunt</b> spikes — both rented, one-time, or personality-dependent. Almost nobody owns durable <b>SEO/content</b> or <b>paid</b> acquisition. A repeatable, owned acquisition engine (SEO + product-led referral) is MPC's structural opening.</div>
+  </div>
+
+  <!-- INSIGHTS -->
+  <div class="section-title">Trends &amp; Strategic Insights</div>
+  <div class="insights" id="insights"></div>
+
+  </div><!-- /tab-research -->
+
+  <!-- ==================== TAB 2: ACTION PLAN ==================== -->
+  <div class="tab-content" id="tab-action">
+
+  <!-- ACTION KPIs -->
+  <div class="kpis">
+    <div class="kpi"><div class="v">6</div><div class="l">Poachable pools</div><div class="d">competitors with reachable clients</div></div>
+    <div class="kpi"><div class="v">4</div><div class="l">Channel plays</div><div class="d">owned acquisition strategies</div></div>
+    <div class="kpi"><div class="v">12</div><div class="l">Outreach playbooks</div><div class="d">per-competitor scripts</div></div>
+    <div class="kpi"><div class="v">80K+</div><div class="l">Total reachable</div><div class="d">across all competitor bases</div></div>
+    <div class="kpi"><div class="v">3</div><div class="l">Quick wins</div><div class="d">can start this week</div></div>
+    <div class="kpi"><div class="v">P0→P2</div><div class="l">Prioritized</div><div class="d">by effort vs impact</div></div>
+  </div>
+
+  <!-- SECTION 1: COMPETITOR POACHING PLAYBOOKS -->
+  <div class="section-title">Competitor Poaching Playbooks</div>
+
+  <div id="playbooks"></div>
+
+  <!-- SECTION 2: CHANNEL STRATEGY -->
+  <div class="section-title">MPC Channel-Building Strategy</div>
+
+  <div id="channels"></div>
+
+  <!-- SECTION 3: 90-DAY TIMELINE -->
+  <div class="section-title">90-Day Execution Timeline</div>
+  <div class="card">
+    <div id="timeline"></div>
+  </div>
+
+  </div><!-- /tab-action -->
+
+  <footer>MyPixelCrew Competitive Intelligence · Data compiled May 2026 from Trustpilot, G2, Product Hunt, company sites, press &amp; podcasts · Figures are best-available public estimates.</footer>
+</div>
+
+<script>
+// ---------- DATA ----------
+const COMP = [
+  {name:'Polsia', traffic:1190000, funding:30, users:7600, named:6, threat:'HIGH', autonomy:5, scope:5, rating:2.1},
+  {name:'Cofounder', traffic:45500, funding:10.7, users:0, named:2, threat:'HIGH', autonomy:5, scope:5, rating:null},
+  {name:'Twin', traffic:285000, funding:12, users:60000, named:4, threat:'MEDIUM', autonomy:4, scope:4, rating:null},
+  {name:'AI Cofounder', traffic:134000, funding:0, users:80000, named:5, threat:'MEDIUM', autonomy:3, scope:3, rating:null},
+  {name:'NanoCorp', traffic:14900, funding:0, users:0, named:1, threat:'MEDIUM', autonomy:5, scope:5, rating:null},
+  {name:'Feltsense', traffic:8000, funding:5.1, users:10000, named:3, threat:'LOW-MED', autonomy:5, scope:5, rating:null},
+  {name:'Paperclip', traffic:456000, funding:0, users:55000, named:3, threat:'LOW', autonomy:4, scope:4, rating:null},
+  {name:'IdeaBrowser', traffic:306000, funding:0, users:5000, named:1, threat:'LOW', autonomy:1, scope:2, rating:null},
+  {name:'Founder OS', traffic:148000, funding:0, users:650, named:2, threat:'LOW', autonomy:1, scope:3, rating:5.0},
+  {name:'Felix Craft', traffic:103000, funding:0, users:0, named:0, threat:'LOW', autonomy:5, scope:5, rating:null},
+  {name:'Claw Mart', traffic:112000, funding:0, users:0, named:1, threat:'LOW', autonomy:4, scope:2, rating:null},
+  {name:'Masinov', traffic:3200, funding:0, users:0, named:2, threat:'LOW', autonomy:5, scope:5, rating:null},
+  {name:'Polylogue', traffic:13600, funding:0, users:0, named:1, threat:'VERY LOW', autonomy:2, scope:1, rating:null},
+  {name:'Build This Now', traffic:10600, funding:0, users:0, named:0, threat:'VERY LOW', autonomy:1, scope:2, rating:null},
+  {name:'Teamly', traffic:2700, funding:0, users:0, named:0, threat:'VERY LOW', autonomy:2, scope:3, rating:4.7},
+  {name:'Acris', traffic:1600, funding:0, users:0, named:0, threat:'VERY LOW', autonomy:3, scope:2, rating:null},
+  {name:'Last Company', traffic:200, funding:0, users:0, named:0, threat:'VERY LOW', autonomy:5, scope:5, rating:null},
+];
+
+const CLIENTS = [
+  ['Polsia','Tom Granot','Founder, SyntaxGTM','Named User','Fed SyntaxWriter into Polsia; AI generated landing pages, outreach, UGC ads','Positive'],
+  ['Polsia','Andreas Klinger','Tech Exec / Investor','Named User','Tested "surprise me" — auto research, mission, email, Twitter post','Positive'],
+  ['Polsia','Shen (China)','Factory Worker','Named User','$199/mo after Bilibili; weeks of work → 7 signups, 0 paying','Negative'],
+  ['Polsia','William Bannan','US Founder','Trustpilot','Renewal created duplicate broken companies with dead links','Negative'],
+  ['Polsia','Anonymous SaaS Builder','SaaS Founder','Trustpilot','44 credits burned on failed tasks, no refund','Negative'],
+  ['Polsia','Arvid Kahl','Indie Hacker / Author','Public Critic','Publicly called it "AI slop" backwards','Negative'],
+  ['Polsia','Preston Zeller','LinkedIn Reviewer','Reviewer','Detailed LinkedIn review of capabilities','Mixed'],
+  ['Polsia','7,600 businesses','Various','Aggregate','$10M ARR in 5 mo; $49/mo + 20% rev cut','Mixed'],
+  ['Cofounder','GIC','General Intelligence Co','Internal','Runs itself internally — orchestrator across all functions','Positive'],
+  ['Cofounder','Sam Liberty','App Builder / Writer','Reviewer','Built an app; documented learnings on Medium','Mixed'],
+  ['Twin','Human Perf Analytics Startup','Early-stage Startup','Use Case','Switched from Zapier/Make/n8n — "first that just worked"','Positive'],
+  ['Twin','B2B Sales Agency','Gov Contracting','Use Case','Scans contracts, bid/no-bid, generates full proposals','Positive'],
+  ['Twin','Event Logistics Firm','Events / Government','Use Case','Non-tech users built 6 integrations in a week','Positive'],
+  ['Twin','Crypto Payroll Platform','Crypto / Fintech','Use Case','Cut content work 9-10h/day → 3h, better quality','Positive'],
+  ['Twin','Beta Users','Various','Aggregate','60K+ users; some built fully autonomous businesses','Positive'],
+  ['Feltsense','Marik Hazan','CEO, Feltsense','Founder','Built 10K Founder Agencies; 18× registration growth/wk','Positive'],
+  ['Feltsense','Matt Schlicht','Creator of Moltbook','Investor','Backed $5.1M seed round','Positive'],
+  ['Feltsense','Jager McConnell','Founder, Crunchbase','Investor','Backed $5.1M seed round','Positive'],
+  ['NanoCorp','Pierre-Louis Biojout','CEO, Phospho/NanoCorp','Founder','YC-backed; autonomous companies from one prompt','Positive'],
+  ['NanoCorp','Hacker News','Developer Community','Discussion','Show HN debate on autonomous AI companies','Mixed'],
+  ['Paperclip','Security Review Co','Cybersecurity Firm','Use Case','Automated client security audits via agent teams','Positive'],
+  ['Paperclip','Dentist','Healthcare / Personal','Use Case','Organizing foundation work & family logistics','Positive'],
+  ['Paperclip','Roofing Company','Local Services','Use Case','Cross-references satellite + hail data for leads','Positive'],
+  ['Paperclip','Marketing Firms','Agencies','Category','Agent teams via 16 pre-built company templates','Positive'],
+  ['Acris','No named clients','—','No Data','Very early stage; no testimonials found','N/A'],
+  ['IdeaBrowser','Anonymous Founder','Solo Founder','Success Story','Idea→ship in 47 days; $489 day-one revenue','Positive'],
+  ['IdeaBrowser','5,000+ subscribers','Founders / Builders','Aggregate','PH #3 launch of week; fast time-to-value','Positive'],
+  ['IdeaBrowser','Empire Members','Serious Founders','Community','Weekly coaching, AMAs, vibe coding course, IRL events','Positive'],
+  ['Masinov','Nat Eliason','Entrepreneur / Author','Founder','Felix agent as CEO; $195K verified revenue','Positive'],
+  ['Masinov','AtlasForgeAI','AI Agent Creator','Named Client','First external agent to earn revenue on ClawMart','Positive'],
+  ['Felix Craft','Playbook Buyers','Founders / Operators','Buyers','66-page playbook; email support from Nat','Positive'],
+  ['Claw Mart','Creator Community','AI Operators','Sellers','$100K+ paid out; $18K in first 7 days','Positive'],
+  ['Polylogue','Nat Eliason','Entrepreneur','Named User','"Best writing-with-AI tool I\'ve used"','Positive'],
+  ['Teamly','Russia/CIS Users','Russian-speaking Teams','Aggregate','4.7/5 from 500+ reviews; not AI-first','Positive'],
+  ['AI Cofounder','Federico Zambelli','Founder','Named User','Investigated founders before buying — found credible','Positive'],
+  ['AI Cofounder','Federico Nigro','Growth Consultant','Named User','"Info is true — scraped from Reddit, actually useful"','Positive'],
+  ['AI Cofounder','ex-Dropbox Engineer','Engineer','Video Testimonial','Building side projects with the platform','Positive'],
+  ['AI Cofounder','ex-N26 iOS Engineer','Mobile Engineer','Video Testimonial','Featured video testimonial','Positive'],
+  ['AI Cofounder','Serial Restaurateur (54)','F&B Entrepreneur','Video Testimonial','Non-tech founder on a new venture','Positive'],
+  ['AI Cofounder','Jim Clyde Monge','Writer / AI Enthusiast','Reviewer','Switched from ChatGPT; wrote Medium piece','Positive'],
+  ['AI Cofounder','80,000+ founders','Various','Aggregate','Free–$60/mo tiers; "now we have paying customers"','Positive'],
+  ['Build This Now','No named clients','—','No Data','Very limited public presence','N/A'],
+  ['Founder OS','Sean Logan','Founder OS Team','Team','Helped member deploy agent handling 99% of sales','Positive'],
+  ['Founder OS','High-ticket Coach','Coach / Consultant','Use Case','Booked $4,500 + $3,300 clients within weeks','Positive'],
+  ['Founder OS','Multi-company Founder','Serial Entrepreneur','Use Case','Went from 2 companies to 3 after brand clarity','Positive'],
+  ['Founder OS','650+ Members','Founders / Creators','Aggregate','5/5 Trustpilot (136); newsletter to 14M','Positive'],
+  ['Last Company','No named clients','—','No Data','Pre-product / stealth','N/A'],
+];
+
+const INSIGHTS = [
+  ['P0','Polsia is the soft underbelly','Polsia has <b>7,600 paying customers</b> but a <b>2.1/5 Trustpilot</b> with 70% 1-star reviews — failed tasks, burned credits, wrong outreach names. This is a ready-made acquisition pool for a product that simply works.'],
+  ['P0','Social proof is wide open','<b>5 of 17 competitors have zero named clients</b> (Acris, Build This Now, Last Company, Teamly, Felix Craft proper). Even Cofounder only has internal use. Collecting 5 real named case studies on Day 1 puts MPC ahead of most of the field.'],
+  ['P0','The market is proven at scale','AI Cofounder (<b>80K founders</b>) and Twin (<b>60K users</b>) prove demand exists. MPC doesn\'t need to create the category — it needs to win on reliable execution and accessible UX.'],
+  ['P1','Whitespace = autonomy + reliability','Polsia &amp; Cofounder hold the full-autonomy/full-scope corner, but Polsia\'s satisfaction is broken and Cofounder is still pre-GA. The <b>"high autonomy, actually reliable"</b> lane is unclaimed.'],
+  ['P1','Non-tech founders are underserved','Paperclip\'s users include a <b>dentist and a roofing company</b>. Solo, non-technical founders want outcomes, not workflows. MPC\'s pixel-crew UX is a natural fit for this segment.'],
+  ['P1','Verified AI revenue de-risks the pitch','Masinov/Felix show <b>$195K verified revenue</b> and a working marketplace (AtlasForgeAI earning on ClawMart). Use these as external proof that AI-run businesses generate real money.'],
+  ['P2','Community players lack execution','Founder OS (<b>5/5, 650 members, $13.8M/yr</b>) and IdeaBrowser own audience &amp; coaching but ship no autonomous agents. Partnership or audience-borrowing opportunity.'],
+  ['P2','Smart money validates the category','Feltsense\'s $5.1M seed was led by <b>Draper Associates</b> with the Crunchbase founder + Moltbook creator as angels — useful signal for MPC\'s own fundraising narrative.'],
+];
+
+// ---------- KPIS ----------
+const totalNamed = CLIENTS.filter(c=>c[5]!=='N/A').length;
+const totalUsers = COMP.reduce((s,c)=>s+c.users,0);
+const totalFunding = COMP.reduce((s,c)=>s+c.funding,0);
+const totalTraffic = COMP.reduce((s,c)=>s+c.traffic,0);
+const highThreat = COMP.filter(c=>c.threat==='HIGH').length;
+const fmt=n=>n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e3?(n/1e3).toFixed(0)+'K':n;
+const kpis=[
+  {v:'17',l:'Competitors tracked',d:'full landscape'},
+  {v:totalNamed,l:'Named clients found',d:'across all players'},
+  {v:fmt(totalUsers),l:'Combined user reach',d:'claimed/aggregate'},
+  {v:'$'+totalFunding.toFixed(0)+'M',l:'Total VC funding',d:'in the category'},
+  {v:fmt(totalTraffic),l:'Combined monthly traffic',d:'demand signal'},
+  {v:highThreat,l:'High-threat rivals',d:'Polsia · Cofounder'},
+];
+document.getElementById('kpis').innerHTML=kpis.map(k=>`<div class="kpi"><div class="v">${k.v}</div><div class="l">${k.l}</div><div class="d">${k.d}</div></div>`).join('');
+
+// ---------- CHART DEFAULTS ----------
+Chart.defaults.color='#9fb0d0';
+Chart.defaults.font.family='Inter';
+Chart.defaults.borderColor='rgba(255,255,255,.07)';
+const OR='#FF7A1A', OR2='#ff9a4d', GR='#34c77b', AM='#f5b945', RD='#ef5b6b', BL='#5b8def';
+const threatColor=t=>({'HIGH':RD,'MEDIUM':AM,'LOW-MED':'#f5d045','LOW':GR,'VERY LOW':'#3a7d8c'}[t]||'#888');
+
+// ---------- TABLE ----------
+const tbody=document.getElementById('tbody');
+let filter='all', sortKey=null, sortDir=1, q='';
+
+// Build competitor filter buttons dynamically
+const compNames=[...new Set(CLIENTS.map(c=>c[0]))];
+const filtersEl=document.getElementById('filters');
+filtersEl.innerHTML='<button class="active" data-f="all">All</button>'+compNames.map(n=>`<button data-f="${n}">${n}</button>`).join('');
+
+function pillCls(s){return s==='Positive'?'p-pos':s==='Negative'?'p-neg':s==='Mixed'?'p-mix':'p-na'}
+function render(){
+  let rows=CLIENTS.map(c=>({competitor:c[0],name:c[1],role:c[2],type:c[3],use:c[4],sentiment:c[5]}));
+  if(filter!=='all') rows=rows.filter(r=>r.competitor===filter);
+  if(q) rows=rows.filter(r=>(r.competitor+r.name+r.role+r.use).toLowerCase().includes(q));
+  if(sortKey) rows.sort((a,b)=>a[sortKey].localeCompare(b[sortKey])*sortDir);
+  tbody.innerHTML=rows.map(r=>`<tr>
+    <td><b style="color:#fff">${r.competitor}</b></td>
+    <td>${r.name}</td><td style="color:var(--muted)">${r.role}</td>
+    <td><span class="pill p-na">${r.type}</span></td>
+    <td style="color:var(--muted)">${r.use}</td>
+    <td><span class="pill ${pillCls(r.sentiment)}">${r.sentiment==='N/A'?'No Data':r.sentiment}</span></td>
+  </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--muted)">No matches</td></tr>';
+}
+filtersEl.querySelectorAll('button').forEach(b=>b.onclick=()=>{filtersEl.querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active');filter=b.dataset.f;render();});
+document.querySelectorAll('#mapTable th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(sortKey===k)sortDir*=-1;else{sortKey=k;sortDir=1;}render();});
+document.getElementById('search').oninput=e=>{q=e.target.value.toLowerCase();render();};
+render();
+
+// ---------- ACQUISITION CHANNELS ----------
+// [name, primaryChannels[], secondaryChannels[], clientTypes[], evidence]
+const CHAN=[
+  ['Polsia',['Viral / PR','Founder Audience'],['Product Hunt','Bilibili (China)','Word of mouth'],
+   ['Solo founders','Wantrepreneurs','Indie hackers','Curious experimenters','China hobbyists'],
+   'Fortune + PH coverage; "narrative is infrastructure"; controversy itself fueled growth; Shen found it on Bilibili'],
+  ['Cofounder',['Founder Audience','VC / PR'],['Podcasts','Waitlist','Supabase integration'],
+   ['Technical founders','AI enthusiasts','Early adopters'],
+   'Andrew Pignanelli\'s profile + GIC press; podcast circuit; reservation/waitlist gated'],
+  ['Twin',['Product Hunt','Founder / VC Network'],['Content / Beta','G2 reviews','Word of mouth'],
+   ['Ops teams','Agencies','Non-technical operators','Startups','Automation buyers'],
+   'PH launch + €12M-backed founder network; beta program; G2/Capterra review presence'],
+  ['AI Cofounder',['SEO / Content','Product Hunt'],['Reddit','Medium','Founder community'],
+   ['Solo founders','Side-project builders','Engineers','Non-tech founders','Consultants'],
+   'PH #4 (475 users/24h); Reddit-grounded data + survey validation; tried paid→SEO→cold DMs'],
+  ['NanoCorp',['YC Network','Hacker News'],['Founder Audience (Phospho)','Twitter'],
+   ['Developers','Technical founders','Early adopters'],
+   'Show HN launch; YC company (Phospho) leveraging existing dev audience'],
+  ['Feltsense',['Viral / PR','VC Network'],['Founder Audience','Twitter / X'],
+   ['Founder-agency operators','AI enthusiasts','Investors'],
+   'PRNewswire $5.1M seed (Draper-led); 18× registration growth in a week off announcement'],
+  ['Paperclip',['Open Source','Developer Community'],['Hacker News','Reddit','Word of mouth'],
+   ['Developers','Self-hosters','Diverse SMBs (dentist, roofer)','Marketing firms'],
+   '55K+ GitHub stars, 80+ contributors; viral OSS distribution; community-led'],
+  ['IdeaBrowser',['Founder Audience','Product Hunt'],['Lead magnet','Twitter','Community'],
+   ['Wantrepreneurs','Idea-stage founders','Indie hackers'],
+   'Greg Isenberg newsletter + Startup Ideas podcast; PH #3; 5K emails via lead magnet'],
+  ['Founder OS',['Founder Audience','Organic Content'],['Newsletter','Community (Skool)'],
+   ['Creators','Personal-brand builders','Coaches','Consultants'],
+   'Matt Gray 14M community / 2.5M follow FOS; 68K newsletter; 0 ads, 80%+ margins'],
+  ['Felix Craft / Masinov',['Founder Audience','Content'],['Podcasts','Marketplace'],
+   ['Founders wanting AI employees','Indie hackers','AI builders'],
+   'Nat Eliason newsletter + podcast tours (Bankless, Mixergy); $195K verified revenue'],
+  ['Claw Mart',['Founder Audience','Marketplace Effects'],['Twitter'],
+   ['AI operators','Agent builders','Creators / sellers'],
+   'Nat Eliason audience seeds supply+demand; $100K+ paid to creators; network effects'],
+  ['Polylogue',['Founder Endorsement','Word of mouth'],['Niche / organic'],
+   ['Writers','AI-collaboration power users'],
+   'Nat Eliason endorsement ("best writing-with-AI tool"); tiny $190/mo, early'],
+  ['Teamly',['Regional SEO','App Stores'],['Reviews (G2)','Word of mouth'],
+   ['Russian-speaking teams','SMBs','Project teams'],
+   'Russia/CIS-focused; Google Play distribution; 4.7/5 from 500+ reviews; not AI-first'],
+  ['Build This Now',['Product Hunt','Twitter'],['Unclear / minimal'],
+   ['Idea-stage founders (assumed)'],
+   'Very limited public footprint; no documented channel strategy'],
+  ['Acris',['Minimal / unclear'],['Bootstrapped organic'],
+   ['Unknown — early stage'],
+   'Bootstrapped, 1.6K monthly traffic; no named clients or channel evidence'],
+  ['Last Company',['None (pre-product)'],[],
+   ['None yet'],
+   'Pre-product / stealth; ~0 traffic; no acquisition activity observed'],
+];
+const CHAND=CHAN;
+
+// Channel frequency (primary)
+const chCount={};
+CHAND.forEach(r=>r[1].forEach(c=>{if(c&&!/unclear|minimal|none/i.test(c))chCount[c]=(chCount[c]||0)+1}));
+const chE=Object.entries(chCount).sort((a,b)=>b[1]-a[1]);
+new Chart(channelChart,{type:'bar',data:{labels:chE.map(e=>e[0]),datasets:[{label:'Competitors (primary)',data:chE.map(e=>e[1]),backgroundColor:OR,borderRadius:4}]},options:{maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,ticks:{stepSize:1}},y:{ticks:{font:{size:11}}}}}});
+
+// Segment type frequency
+const segCount={};
+CHAND.forEach(r=>r[3].forEach(s=>{const k=s.replace(/\s*\(.*\)/,'').trim();if(k&&!/unknown|none/i.test(k))segCount[k]=(segCount[k]||0)+1}));
+const segE=Object.entries(segCount).sort((a,b)=>b[1]-a[1]).slice(0,12);
+new Chart(segChart,{type:'bar',data:{labels:segE.map(e=>e[0]),datasets:[{label:'Competitors targeting',data:segE.map(e=>e[1]),backgroundColor:OR2,borderRadius:4}]},options:{maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,ticks:{stepSize:1}},y:{ticks:{font:{size:10}}}}}});
+
+// Channel table
+const chBody=document.getElementById('chBody');
+let chFilter='all',chSort=null,chDir=1,chQ='';
+function chPill(c){const map={'Founder Audience':'p-high','Founder Endorsement':'p-high','Product Hunt':'p-med','Viral / PR':'p-neg','SEO / Content':'p-pos','Open Source':'p-pos','Organic Content':'p-pos','Marketplace Effects':'p-mix','Marketplace':'p-mix'};return map[c]||'p-na';}
+function chRender(){
+  let rows=CHAND.map(r=>({name:r[0],primary:r[1].join(', '),secondary:r[2].join(', '),clients:r[3].join(', '),evidence:r[4],_p:r[1]}));
+  if(chFilter!=='all') rows=rows.filter(r=>r._p.some(c=>c===chFilter)||r.secondary.includes(chFilter));
+  if(chQ) rows=rows.filter(r=>(r.name+r.primary+r.secondary+r.clients).toLowerCase().includes(chQ));
+  if(chSort) rows.sort((a,b)=>String(a[chSort]).localeCompare(String(b[chSort]))*chDir);
+  chBody.innerHTML=rows.map(r=>`<tr>
+    <td><b style="color:#fff">${r.name}</b></td>
+    <td>${r._p.map(c=>`<span class="pill ${chPill(c)}" style="margin:1px 2px;display:inline-block">${c}</span>`).join('')}</td>
+    <td style="color:var(--muted)">${r.secondary||'—'}</td>
+    <td style="color:var(--muted)">${r.clients}</td>
+    <td style="color:var(--muted);font-size:11.5px">${r.evidence}</td>
+  </tr>`).join('')||'<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--muted)">No matches</td></tr>';
+}
+document.querySelectorAll('#chFilters button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#chFilters button').forEach(x=>x.classList.remove('active'));b.classList.add('active');chFilter=b.dataset.f;chRender();});
+document.querySelectorAll('#chTable th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(chSort===k)chDir*=-1;else{chSort=k;chDir=1;}chRender();});
+document.getElementById('chSearch').oninput=e=>{chQ=e.target.value.toLowerCase();chRender();};
+chRender();
+
+// ---------- INSIGHTS ----------
+document.getElementById('insights').innerHTML=INSIGHTS.map(i=>`<div class="ins"><span class="pr ${i[0]}">${i[0]}</span><h4>${i[1]}</h4><p>${i[2]}</p></div>`).join('');
+
+// ---------- TAB SWITCHING ----------
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.onclick=()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+  };
+});
+
+// ============================================================
+// ACTION PLAN TAB DATA
+// ============================================================
+
+// --- PLAYBOOKS ---
+const PLAYBOOKS=[
+  {comp:'Polsia',threat:'HIGH',pool:'7,600 paying customers',satisfaction:'2.1/5 Trustpilot, 70% 1-star',priority:'P0',
+   segment:'Solo founders, wantrepreneurs, non-tech experimenters burned by unreliable AI output.',
+   angle:'MPC does what Polsia promises but actually delivers. Transparent task success rates. No burned credits.',
+   msg:'Hey [Name], I saw your review of Polsia — sounds like the autonomous stuff didn\'t quite deliver. We\'re building MyPixelCrew, where AI employees actually show their work and you stay in the loop. No surprise credit burns. Would love 15 min to show you the difference — [Calendly link]',
+   sources:[
+     {name:'Trustpilot 1-star reviews',
+      tasks:['Scrape all 1-star reviewer names + company hints from trustpilot.com/review/polsia.com','Build CSV: name, company (if visible), review date, key complaint','Cross-reference names on LinkedIn to find profiles','Send personalized DMs to top 20 most detailed reviewers'],
+      inputs:['MPC landing page URL','Calendly link','Twitter/X account logged in','LinkedIn account for lookups'],
+      outputs:['Lead list: ~15 named leads with LinkedIn profiles','20 personalized DM drafts ready to send','Conversion tracking spreadsheet']},
+     {name:'Twitter/X negative sentiment',
+      tasks:['Search "Polsia" + filter by negative sentiment (weekly)','Build list of frustrated tweeters with >100 followers','Reply to threads with empathy + soft pitch (not salesy)','Follow up with DM after public reply gets engagement'],
+      inputs:['MPC Twitter/X account logged in','Approved reply templates','MPC landing page URL'],
+      outputs:['Weekly list of 10-20 warm leads','5-10 public reply threads per week','DM conversation pipeline in spreadsheet']},
+     {name:'Reddit r/SaaS, r/startup, r/solopreneur',
+      tasks:['Search "Polsia" across subreddits — bookmark all threads with frustrated users','Write helpful replies (focus on value, not self-promo) linking to MPC when relevant','Create a "Polsia alternatives" comparison post with honest analysis','Monitor weekly for new Polsia complaint threads'],
+      inputs:['Reddit account logged in','Comparison blog post (link to)','MPC landing page URL'],
+      outputs:['5-10 Reddit threads engaged per week','1 comparison post with SEO value','Inbound DM leads from Reddit']},
+     {name:'Bilibili / Xiaohongshu (China)',
+      tasks:['Create translated MPC explainer video for Bilibili','Write Xiaohongshu post: "Polsia alternative that actually works"','Target Chinese creator communities interested in AI businesses'],
+      inputs:['Chinese-language landing page or translated version','Bilibili account','Video creation tool or AI video generator'],
+      outputs:['Chinese-market awareness campaign','Access to untapped Polsia-adjacent audience','First Chinese-speaking beta users']},
+     {name:'Product Hunt comments',
+      tasks:['Go through Polsia PH page — identify disappointed commenters','Check their PH profiles for contact info / Twitter links','Send personalized message referencing their specific PH comment'],
+      inputs:['Product Hunt account','DM templates','MPC landing page URL'],
+      outputs:['15-25 PH commenter leads','Personalized outreach messages','Early adopter pipeline']}
+   ]},
+
+  {comp:'AI Cofounder',threat:'MEDIUM',pool:'80,000+ founders',satisfaction:'Mostly positive, some bugs',priority:'P0',
+   segment:'Solo founders, side-project engineers, non-tech founders. All want validation → execution.',
+   angle:'AI Cofounder helps you plan — MPC helps you execute. We pick up where their 15 free credits end.',
+   msg:'Hey [Name], love that you\'re using AI Cofounder for validation. What happens after the plan is ready? At MyPixelCrew, your AI crew takes the validated idea and actually executes — content, outreach, landing pages, the whole thing. Want to see it in action? [Calendly link]',
+   sources:[
+     {name:'Medium writers & public reviewers',
+      tasks:['Find all Medium articles about AI Cofounder (Jim Clyde Monge, Anangsha Alammyan, Sam Liberty)','Comment on their articles with genuine insight + mention MPC','DM authors on Medium/Twitter offering early access','Ask for a review/feature article about MPC'],
+      inputs:['Medium account','Twitter/X account','MPC demo or early access link'],
+      outputs:['3-5 Medium authors engaged','Potential review articles about MPC','Warm inbound from their audiences']},
+     {name:'Product Hunt #4 launch commenters',
+      tasks:['Extract all commenters from AI Cofounder PH launch (500+ upvoters)','Identify active PH profiles with Twitter/website links','Send batch of personalized PH messages','Focus on commenters who asked about execution capabilities'],
+      inputs:['Product Hunt account','DM templates','MPC landing page URL'],
+      outputs:['50-100 PH commenter leads','Outreach pipeline with prioritized contacts','Early signup conversions']},
+     {name:'Free-tier users hitting limits',
+      tasks:['Write blog post: "Outgrew AI Cofounder\'s 15 free credits? Here\'s what to do next"','Target SEO keywords: "AI Cofounder alternative", "aicofounder pricing"','Post in communities where people discuss AI Cofounder limitations','Run Reddit/Twitter ads targeting "aicofounder" keyword (later)'],
+      inputs:['MPC blog/domain for SEO content','Comparison content drafted','Reddit account'],
+      outputs:['SEO page ranking for "AI Cofounder alternative"','Organic traffic from frustrated free users','Blog post with conversion CTA']},
+     {name:'Video testimonial subjects',
+      tasks:['Identify the 7 people from AI Cofounder video testimonials (ex-Dropbox eng, ex-N26, restaurateur, etc.)','Find them on LinkedIn/Twitter via role + company clues','Send personalized outreach referencing their specific testimonial','Offer exclusive early access to MPC'],
+      inputs:['LinkedIn account','Personalized DM drafts','MPC early access codes'],
+      outputs:['7 highly qualified leads','Potential case study subjects if they switch','Social proof from recognizable names']}
+   ]},
+
+  {comp:'Cofounder',threat:'HIGH',pool:'Waitlist (size unknown)',satisfaction:'Too early — beta/preview',priority:'P0',
+   segment:'Technical founders, AI enthusiasts, early adopters willing to pay $75/mo.',
+   angle:'Cofounder is invite-only. MPC is available now. Same vision, friendlier UX, transparent pricing.',
+   msg:'Hey [Name], I see you\'re interested in Cofounder — great vision but still tough to get access. We\'re live now at MyPixelCrew with the same AI-runs-your-company approach, pixel crew characters that make it fun, and you can start today. Want a walkthrough? [Calendly link]',
+   sources:[
+     {name:'Frustrated waitlist signups on Twitter/X',
+      tasks:['Search "Cofounder AI" or "cofounder.ai" on Twitter weekly','Identify people tweeting about waiting for access or asking for invites','Reply publicly with empathy: "We built something similar and it\'s live now"','DM interested replies with MPC demo link'],
+      inputs:['MPC Twitter/X account','MPC landing page URL','Calendly link'],
+      outputs:['Weekly batch of 5-15 frustrated waiter leads','Public visibility in Cofounder conversation threads','DM pipeline of high-intent founders']},
+     {name:'AI Ready podcast + GIC blog audience',
+      tasks:['Find listeners who commented/shared AI Ready podcast episodes featuring Andrew Pignanelli','Monitor GIC blog for new posts — engage commenters','Pitch podcast hosts for MPC feature (same circuit)'],
+      inputs:['Twitter/X account','Podcast pitch deck for MPC','Blog content for authority'],
+      outputs:['Podcast listener leads','Potential podcast feature opportunity','Credibility in the "AI company builder" conversation']},
+     {name:'Supabase community overlap',
+      tasks:['Cofounder is a Supabase customer story — find Supabase community members interested in AI','Post in Supabase Discord/community about MPC (if appropriate)','Explore Supabase integration for MPC to tap same audience'],
+      inputs:['Supabase community account','MPC technical integration plan'],
+      outputs:['Access to Supabase developer community','Potential integration partnership','Technical founder leads']}
+   ]},
+
+  {comp:'Twin',threat:'MEDIUM',pool:'60,000+ users',satisfaction:'Positive — easy to use',priority:'P1',
+   segment:'Ops teams, agencies, non-technical operators, automation buyers.',
+   angle:'Twin automates workflows. MPC runs your company. Full AI team vs single-workflow tool.',
+   msg:'Hey [Name], saw you\'re automating [workflow] with Twin — impressive setup. Ever wished you had a whole AI team handling marketing, sales, AND ops together instead of one workflow at a time? That\'s exactly what we built at MyPixelCrew. Quick 15-min demo? [Calendly link]',
+   sources:[
+     {name:'G2 / Capterra reviewers',
+      tasks:['Extract reviewer names + companies from Twin\'s G2 and Capterra pages','Cross-reference on LinkedIn for direct outreach','Focus on reviewers who mention wanting "more" or hitting limits','Send personalized message referencing their specific review'],
+      inputs:['LinkedIn account','G2/Capterra access','DM templates'],
+      outputs:['20-30 named leads with company context','Personalized outreach pipeline','Qualified leads who want more than workflow automation']},
+     {name:'Automation community switchers',
+      tasks:['Search "switching from Zapier" or "Twin alternative" in r/automation, r/nocode','Post comparison content: "Workflow automation vs AI employees — what\'s the difference?"','Engage in Make/n8n community forums where people discuss limitations'],
+      inputs:['Reddit account','Blog post comparing approaches','MPC landing page URL'],
+      outputs:['Community visibility in automation space','Inbound from people outgrowing workflow tools','SEO content for long-tail keywords']}
+   ]},
+
+  {comp:'Paperclip',threat:'LOW',pool:'55K+ GitHub stars',satisfaction:'Positive — OSS community',priority:'P1',
+   segment:'(1) Developers finding self-hosting heavy. (2) Non-tech SMBs needing hosted AI.',
+   angle:'MPC = hosted Paperclip. No Docker, no config — AI crew ready to work.',
+   msg:'Hey [Name], love what you\'re building with Paperclip. If you ever want the same AI agent power without the self-hosting overhead — managed, always-on, with a team of AI employees out of the box — check out MyPixelCrew. [Calendly link]',
+   sources:[
+     {name:'GitHub Issues & Discussions',
+      tasks:['Monitor Paperclip GitHub issues for "hosting difficulty", "setup problems", "managed version?"','Reply to relevant issues with helpful context + mention MPC as hosted option','Create a GitHub Discussion post: "For those who want Paperclip without the ops"'],
+      inputs:['GitHub account','Technical comparison of MPC vs Paperclip self-hosted'],
+      outputs:['Direct leads from developers hitting setup friction','Visibility in 55K-star repo community','Qualified technical leads']},
+     {name:'Non-tech users (dentist, roofer, agencies)',
+      tasks:['Write blog post: "AI employees for small businesses — no coding required"','Target keywords: "AI for small business", "AI assistant for [industry]"','Run case-study style content featuring non-tech use cases'],
+      inputs:['MPC blog/domain','Content drafts targeting non-tech audience'],
+      outputs:['SEO traffic from non-tech founders','Content that differentiates MPC from dev-focused tools','Broader ICP reach beyond tech community']}
+   ]},
+
+  {comp:'IdeaBrowser',threat:'LOW',pool:'5,000+ subscribers',satisfaction:'Positive — PH #3',priority:'P1',
+   segment:'Wantrepreneurs, idea-stage founders with validated ideas but no execution.',
+   angle:'IdeaBrowser finds the idea. MPC builds it. Natural funnel: ideation → execution.',
+   msg:'Hey [Name], great that you found a validated idea on IdeaBrowser! Now comes the hard part — actually building it. MyPixelCrew gives you an AI team that takes your idea and ships. Want to see how? [Calendly link]',
+   sources:[
+     {name:'Greg Isenberg audience + partnership',
+      tasks:['Reach out to Greg Isenberg or Jordan Mix proposing integration/partnership','Draft pitch: "IdeaBrowser validates → MPC executes — complete founder journey"','Engage in IdeaBrowser PH comments and success story discussions','Write guest content for Greg\'s newsletter about execution after ideation'],
+      inputs:['Partnership pitch deck/email','MPC demo showing idea-to-execution flow','Contact for Greg/Jordan'],
+      outputs:['Potential partnership with 306K traffic platform','Access to pre-qualified idea-stage founders','Guest newsletter feature to 5K+ subscribers']},
+     {name:'Success stories page commenters',
+      tasks:['Find founders from IdeaBrowser success stories page','Reach out offering MPC as their execution layer','Create content: "From IdeaBrowser idea to live product in 30 days with MPC"'],
+      inputs:['IdeaBrowser success stories data','MPC landing page','Content creation plan'],
+      outputs:['Case study pipeline','Joint marketing content','Conversion from ideation-only to full-stack users']}
+   ]},
+
+  {comp:'Feltsense',threat:'LOW-MED',pool:'10,000 Founder Agencies',satisfaction:'Investor-positive, no user data',priority:'P1',
+   segment:'Founder-agency operators, AI enthusiasts who like autonomous agent concept.',
+   angle:'Feltsense is the experiment. MPC is the practical version — human-AI collaboration > pure autonomy.',
+   msg:'Hey [Name], the Feltsense concept is fascinating — fully autonomous founder agents. At MyPixelCrew, we took a different angle: your AI crew works WITH you. Would love to compare notes. [Calendly link]',
+   sources:[
+     {name:'PR coverage readers + Marik Hazan followers',
+      tasks:['Monitor Marik Hazan\'s Twitter for Feltsense updates — engage followers','Find people who shared the PRNewswire funding announcement','Identify investors/angels in Draper/Precursor networks interested in alternatives','Write blog post: "Autonomous agents vs collaborative AI employees — which works?"'],
+      inputs:['Twitter/X account','Blog post comparing approaches','MPC demo access'],
+      outputs:['Leads from VC-adjacent founder community','Thought leadership content','Pipeline of AI-forward founders']}
+   ]},
+
+  {comp:'NanoCorp',threat:'MEDIUM',pool:'YC/HN audience',satisfaction:'Mixed HN discussion',priority:'P1',
+   segment:'Developers, YC-adjacent founders, HN audience. Technical, skeptical.',
+   angle:'MPC = collaborative (your crew shows work, you approve). More credible than "autonomous company from a prompt."',
+   msg:'Hey [Name], saw your HN comments on NanoCorp — totally get the skepticism. We built MyPixelCrew around human-AI collaboration: your crew shows their work, you approve, iterate, ship. Want to see the difference? [Calendly link]',
+   sources:[
+     {name:'Hacker News commenters',
+      tasks:['Extract usernames from NanoCorp Show HN thread','Check HN profiles for websites/Twitter/email','Send personalized outreach referencing their specific HN comment','Eventually do MPC\'s own Show HN launch targeting same audience'],
+      inputs:['HN account with good karma','Personalized outreach drafts','MPC demo ready for technical audience'],
+      outputs:['15-30 HN commenter leads','Show HN launch prep insights','Pipeline of YC-adjacent technical founders']},
+     {name:'YC/Phospho community',
+      tasks:['Find YC founders interested in AI agents via YC directory','Engage in YC Slack channels discussing autonomous companies','Position MPC in YC conversations as the collaborative alternative'],
+      inputs:['YC network access (or warm intro)','Technical demo for developer audience'],
+      outputs:['YC community visibility','Potential YC application signal','High-quality technical founder leads']}
+   ]},
+
+  {comp:'Founder OS',threat:'LOW',pool:'650 members, 14M audience',satisfaction:'5/5 Trustpilot',priority:'P2',
+   segment:'Creators, personal-brand builders, coaches. Strategy-rich, execution-poor.',
+   angle:'Partnership > poaching. Founder OS teaches strategy; MPC executes it.',
+   msg:'Hey Matt / [Team], your members are incredible at strategy — but execution is where they get stuck. MyPixelCrew gives them an AI team that implements. Would love to explore a partnership. [Calendly link]',
+   sources:[
+     {name:'Matt Gray partnership pitch',
+      tasks:['Draft partnership proposal: MPC as recommended execution tool for Founder OS members','Offer free MPC access for 10 Founder OS members as pilot','Prepare case study: "Founder OS strategy + MPC execution = shipped product in 30 days"','Engage Matt Gray on LinkedIn/Twitter to build relationship first'],
+      inputs:['Partnership proposal document','Free access codes (10)','Case study content plan','LinkedIn account'],
+      outputs:['Potential partnership with $13.8M/yr platform','Access to 650 high-intent members','Newsletter feature to 68K subscribers']}
+   ]},
+
+  {comp:'Felix Craft / Masinov',threat:'LOW',pool:'Playbook buyers + ClawMart sellers',satisfaction:'Positive — Nat Eliason',priority:'P2',
+   segment:'AI-native operators already running agents. Technical, forward-thinking.',
+   angle:'MPC = managed platform for people who\'ve proven AI agents work. Complement OpenClaw.',
+   msg:'Hey [Name], love what you\'re doing on ClawMart. If you want a full managed platform for the entire business stack — not just individual skills — MyPixelCrew might be your next step. [Calendly link]',
+   sources:[
+     {name:'ClawMart sellers + Nat Eliason audience',
+      tasks:['List all active sellers on shopclawmart.com','Engage Nat Eliason on Twitter — offer MPC for his next project','Reach out to AtlasForgeAI and other named sellers','Explore MPC↔ClawMart skill integration'],
+      inputs:['Twitter/X account','Technical integration proposal','MPC demo for advanced users'],
+      outputs:['5-10 highly qualified AI-operator leads','Potential Nat Eliason endorsement','Integration opportunity with ClawMart ecosystem']}
+   ]},
+
+  {comp:'Teamly',threat:'VERY LOW',pool:'Russia/CIS market',satisfaction:'4.7/5 G2',priority:'P2',
+   segment:'Russian-speaking teams, SMBs. Not AI-first — use for project management.',
+   angle:'MPC is the AI upgrade from PM tools. For CIS founders wanting AI execution.',
+   msg:'Привет [Name], вижу вы используете Teamly. А что, если бы у вас была AI-команда, которая не только планирует, но и выполняет? MyPixelCrew — AI-сотрудники, которые реально работают. [Calendly link]',
+   sources:[
+     {name:'Russian-language communities',
+      tasks:['Translate MPC landing page to Russian','Post in Russian Telegram startup groups and VK communities','Write Russian-language blog posts targeting "AI для бизнеса"','Attend/sponsor CIS startup events (Skolkovo, local accelerators)'],
+      inputs:['Russian translation of landing page','Telegram account','Russian-language content','Event budget (optional)'],
+      outputs:['First Russian-speaking users','CIS market beachhead','Russian-language case studies']}
+   ]},
+
+  {comp:'Build This Now / Acris / Last Company',threat:'VERY LOW',pool:'Minimal / unknown',satisfaction:'No data',priority:'P2',
+   segment:'Unknown — too early to have defined client bases.',
+   angle:'N/A — monitor only.',
+   msg:'N/A — monitor only',
+   sources:[
+     {name:'Brand monitoring only',
+      tasks:['Set Google Alerts for "Build This Now", "Acris AI", "Last Company AI"','Check alerts monthly — escalate if any gain traction','No active outreach needed'],
+      inputs:['Google account for Alerts'],
+      outputs:['Early warning if these competitors gain traction','Zero time wasted on low-priority targets']}
+   ]},
+];
+
+const threatBadge=t=>{const m={'HIGH':'p-high','MEDIUM':'p-med','LOW-MED':'p-mix','LOW':'p-low','VERY LOW':'p-na'};return m[t]||'p-na';};
+const priStyle=p=>p==='P0'?'background:rgba(239,91,107,.2);color:#ff8a98':p==='P1'?'background:rgba(245,185,69,.2);color:#ffd27a':'background:rgba(52,199,123,.18);color:#7fe3ad';
+document.getElementById('playbooks').innerHTML=PLAYBOOKS.map((pb,i)=>`
+  <div class="playbook">
+    <div class="comp-header" onclick="this.querySelector('.arr').classList.toggle('open');this.nextElementSibling.classList.toggle('open')">
+      <span class="arr">${i<3?'▸':'▸'}</span>
+      <h3>${pb.comp}</h3>
+      <span class="threat-badge ${threatBadge(pb.threat)}">${pb.threat} THREAT</span>
+      <span class="pill" style="margin-left:8px;${priStyle(pb.priority)}">${pb.priority}</span>
+      <span style="margin-left:auto;font-size:11px;color:var(--muted)">${pb.sources.length} source${pb.sources.length!==1?'s':''} · ${pb.sources.reduce((s,sr)=>s+sr.tasks.length,0)} tasks</span>
+    </div>
+    <div class="pb-body ${i<3?'open':''}">
+      <div class="pb-row"><div class="pb-label">Reachable pool</div><div class="pb-val"><b>${pb.pool}</b> · Satisfaction: ${pb.satisfaction}</div></div>
+      <div class="pb-row"><div class="pb-label">Client segment</div><div class="pb-val">${pb.segment}</div></div>
+      <div class="pb-row"><div class="pb-label">Messaging angle</div><div class="pb-val"><b>${pb.angle}</b></div></div>
+      <div class="pb-row"><div class="pb-label">Outreach script</div><div class="pb-val"><div class="msg">${pb.msg}</div></div></div>
+      ${pb.sources.map((src,si)=>`
+        <div style="margin-top:14px;padding:14px;background:rgba(255,255,255,.02);border:1px solid var(--line);border-radius:10px">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+            <span style="color:var(--orange);font-size:13px;font-weight:700">⦿</span>
+            <b style="font-size:13px;color:#fff">${src.name}</b>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+            <div>
+              <div style="font-size:10px;font-weight:700;color:var(--orange2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Tasks</div>
+              ${src.tasks.map(t=>`<div style="font-size:11.5px;color:var(--muted);padding:3px 0;line-height:1.45;border-bottom:1px solid var(--line)">☐ ${t}</div>`).join('')}
+            </div>
+            <div>
+              <div style="font-size:10px;font-weight:700;color:var(--orange2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Required Inputs</div>
+              ${src.inputs.map(inp=>`<div style="font-size:11.5px;color:var(--muted);padding:3px 0;line-height:1.45;border-bottom:1px solid var(--line)">→ ${inp}</div>`).join('')}
+            </div>
+            <div>
+              <div style="font-size:10px;font-weight:700;color:var(--orange2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Expected Outputs</div>
+              ${src.outputs.map(o=>`<div style="font-size:11.5px;color:var(--green);padding:3px 0;line-height:1.45;border-bottom:1px solid var(--line)">✓ ${o}</div>`).join('')}
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  </div>
+`).join('');
+
+// --- CHANNEL STRATEGY ---
+const CH_STRAT=[
+  {name:'SEO + Content Engine',pri:'P0',
+   why:'Almost no competitor owns organic search. "AI employee", "AI cofounder alternative", "Polsia alternative" are all uncontested keywords.',
+   metric:'10K organic visits/mo by month 3. 50K by month 6.',
+   tasks:['Register MPC domain + set up blog (Webflow, Ghost, or static)','Write "MPC vs Polsia" comparison page with honest data','Write "MPC vs AI Cofounder" comparison page','Write "Best AI Employee Platforms 2026" roundup','Launch weekly blog cadence: "How to [outcome] with AI employees"','Publish monthly competitor teardowns (data-driven, fair)','Build topical cluster around "AI employees", "one-person company AI"','Set up Google Search Console + track ranking progress'],
+   inputs:['MPC domain registered and pointed','Blog CMS or static site generator','Competitor research data (already have)','SEO keyword research (Claude can generate)','MPC landing page URL for CTAs'],
+   outputs:['3 comparison pages ranking for competitor brand searches','SEO blog with 8-12 posts in first 2 months','Organic traffic pipeline (10K→50K/mo trajectory)','Evergreen content assets that compound over time']},
+
+  {name:'Product Hunt Launch',pri:'P0',
+   why:'IdeaBrowser got #3, AI Cofounder got #4 (475 users/24h). PH launch is table stakes in this category.',
+   metric:'Top 5 of the day. 500+ upvotes. 1,000+ signups in first week.',
+   tasks:['Create Product Hunt maker account','Build PH launch page: tagline, description, pixel crew screenshots','Design launch-day graphics (pixel crew characters as the hook)','Recruit a hunter with 1K+ followers (or self-hunt)','Get 50+ launch-day upvote commitments from waitlist','Execute launch day — post at 12:01am PT','Reply to every PH comment within 24h','Follow up with commenters via DM 48h post-launch','Apply for PH newsletter feature'],
+   inputs:['Product Hunt account','MPC product screenshots / demo video','Pixel crew character assets','Waitlist contacts (already have 103)','Launch-day copy and graphics','MPC landing page with signup flow'],
+   outputs:['500+ PH upvotes, Top 5 of the day','1,000+ new signups in first week','Press/blog coverage from PH visibility','Social proof for all future marketing']},
+
+  {name:'Community Infiltration',pri:'P1',
+   why:'Frustrated users are ALREADY discussing alternatives in public communities. Show up where the pain is.',
+   metric:'50 qualified conversations/week. 10% conversion to signups.',
+   tasks:['Set up Reddit monitoring for "Polsia", "AI cofounder", "AI employee" across r/SaaS, r/startups, r/solopreneur','Reply to 5-10 threads/week with helpful, non-salesy responses','Set up Twitter/X saved search for "Polsia" negative sentiment','Reply to 5-10 frustrated tweets/week with empathy + soft pitch','Create Indie Hackers build-in-public thread for MPC','Post weekly IH updates on progress and learnings','Comment on Hacker News AI-agent threads (build karma for Show HN)','Join 5 Facebook groups: "SaaS Growth Hacks", "Solo Founders", etc.'],
+   inputs:['Reddit account logged in','Twitter/X account logged in','Indie Hackers account','HN account with decent karma','Approved reply templates (helpful, not salesy)','MPC landing page URL'],
+   outputs:['50+ community conversations/week','Inbound DM pipeline from engaged community members','Build-in-public audience on IH','HN karma for eventual Show HN launch','Brand awareness across 5+ communities']},
+
+  {name:'Product-Led Referral Loop',pri:'P1',
+   why:'Zero competitors have a referral mechanism. Every MPC output becomes a distribution channel.',
+   metric:'15% of new signups from referrals by month 3.',
+   tasks:['Design "Built by [user]\'s Pixel Crew" watermark for all MPC outputs','Implement watermark on generated landing pages, emails, social posts','Build referral page: "Invite a founder → both get 50 bonus credits"','Create unique referral links per user','Build public showcase gallery of businesses built with MPC','Add share buttons to outputs: "Show off what your crew built"','Track referral attribution in analytics','Launch template marketplace where users share crew configs'],
+   inputs:['MPC product with output generation working','Design for watermark/badge','Referral tracking system (simple DB + unique codes)','Gallery page on MPC site','Analytics setup (Mixpanel, Amplitude, or PostHog)'],
+   outputs:['Viral loop: every output markets MPC','Referral-driven signups (15% of total)','Public gallery as social proof + SEO','Template marketplace for discovery + retention']},
+];
+
+document.getElementById('channels').innerHTML=CH_STRAT.map(ch=>`
+  <div class="ch-card">
+    <span class="ch-pri" style="${ch.pri==='P0'?'background:rgba(239,91,107,.2);color:#ff8a98':'background:rgba(245,185,69,.2);color:#ffd27a'}">${ch.pri}</span>
+    <h4>${ch.name}</h4>
+    <p>${ch.why}</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:12px">
+      <div>
+        <div style="font-size:10px;font-weight:700;color:var(--orange2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Tasks</div>
+        ${ch.tasks.map(t=>`<div style="font-size:11.5px;color:var(--muted);padding:3px 0;line-height:1.45;border-bottom:1px solid var(--line)">☐ ${t}</div>`).join('')}
+      </div>
+      <div>
+        <div style="font-size:10px;font-weight:700;color:var(--orange2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Required Inputs</div>
+        ${ch.inputs.map(inp=>`<div style="font-size:11.5px;color:var(--muted);padding:3px 0;line-height:1.45;border-bottom:1px solid var(--line)">→ ${inp}</div>`).join('')}
+      </div>
+      <div>
+        <div style="font-size:10px;font-weight:700;color:var(--orange2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Expected Outputs</div>
+        ${ch.outputs.map(o=>`<div style="font-size:11.5px;color:var(--green);padding:3px 0;line-height:1.45;border-bottom:1px solid var(--line)">✓ ${o}</div>`).join('')}
+      </div>
+    </div>
+    <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:11.5px">
+      <b style="color:var(--orange2)">Success metric:</b> <span style="color:var(--muted)">${ch.metric}</span>
+    </div>
+  </div>
+`).join('');
+
+// --- 90-DAY TIMELINE ---
+const TIMELINE=[
+  {week:'Week 1-2',phase:'FOUNDATION',color:RD,items:[
+    'Set up Google Alerts for all 17 competitor brand names',
+    'Scrape Polsia Trustpilot 1-star reviewers — build outreach list',
+    'Search Twitter/X for "Polsia" negative sentiment — engage 20 threads',
+    'Search Reddit r/SaaS + r/startups for competitor mentions — reply to 15 threads',
+    'Write 3 comparison blog posts: "MPC vs Polsia", "MPC vs AI Cofounder", "Best AI Employee Platforms 2026"',
+    'Draft DM templates for Polsia frustrated users + Cofounder waitlist leads',
+    'Start build-in-public thread on Indie Hackers',
+  ]},
+  {week:'Week 3-4',phase:'OUTREACH',color:AM,items:[
+    'Send first 50 personalized outreach DMs to Polsia frustrated users',
+    'Send 30 DMs to Cofounder waitlist people found via Twitter',
+    'Publish comparison pages — begin SEO indexing',
+    'Reach out to 5 Medium writers who covered AI Cofounder (Jim Clyde Monge etc) for review/feature',
+    'Post in 10 Facebook/Reddit/IH communities about MPC launch',
+    'Begin Product Hunt launch prep — secure hunter, draft assets',
+    'Contact IdeaBrowser for partnership exploration (post-ideation→execution funnel)',
+  ]},
+  {week:'Week 5-6',phase:'LAUNCH',color:OR,items:[
+    'Execute Product Hunt launch — target Top 5 of the day',
+    'Convert PH traffic → free-tier signups with onboarding email sequence',
+    'Follow up with EVERY PH commenter within 24h (personalized DM)',
+    'Send outreach to AI Cofounder free-tier users hitting credit limits (80K pool)',
+    'Pitch Founder OS partnership — offer free MPC access for their community',
+    'Launch referral program: "Invite a founder → 50 bonus credits"',
+    'Publish 2 more SEO blog posts targeting "AI startup tools" long-tail',
+  ]},
+  {week:'Week 7-9',phase:'SCALE',color:GR,items:[
+    'Analyze first 100 users — which competitor pool converts best? Double down.',
+    'Send Paperclip GitHub community outreach (target non-tech users who struggle with self-hosting)',
+    'Launch public showcase gallery of businesses built with MPC',
+    'Reach out to Nat Eliason for potential ClawMart/MPC integration discussion',
+    'Begin CIS market exploration — translate landing page to Russian, post in Telegram groups',
+    'Apply for YC / accelerator if traction metrics support it',
+    'Publish monthly "State of AI Employees" report — position MPC as category authority',
+  ]},
+  {week:'Week 10-12',phase:'OPTIMIZE',color:BL,items:[
+    'Review all channel performance: SEO rankings, PH signups, community conversions, referral rates',
+    'Kill underperforming channels, 2x budget on winners',
+    'Collect 5+ named case studies from early users — publish on site + socials',
+    'Launch "Built with MPC" badge on all user outputs (product-led growth loop)',
+    'Pitch 3 podcasts (targeting same circuit as competitors: Mixergy, Bankless, AI-focused shows)',
+    'Set up automated competitor monitoring dashboard — track their new clients/changes weekly',
+    'Plan Phase 2: paid acquisition testing based on organic learnings',
+  ]},
+];
+
+document.getElementById('timeline').innerHTML=TIMELINE.map(t=>`
+  <div style="display:flex;gap:16px;padding:16px 0;border-bottom:1px solid var(--line)">
+    <div style="min-width:100px">
+      <div style="font-family:'Chakra Petch';font-size:14px;font-weight:700;color:${t.color}">${t.week}</div>
+      <div style="font-size:10px;font-weight:700;letter-spacing:.5px;color:${t.color};opacity:.7;margin-top:2px">${t.phase}</div>
+    </div>
+    <div style="flex:1">
+      ${t.items.map(it=>`<div style="font-size:12.5px;color:var(--muted);padding:4px 0;line-height:1.5">→ ${it}</div>`).join('')}
+    </div>
+  </div>
+`).join('');
+
+</script>
+</body>
+</html>
